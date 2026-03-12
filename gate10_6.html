@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GATE10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="manifestLink">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230a0a0a'/><text y='.9em' font-size='50' x='50%' text-anchor='middle' fill='%23ff2d55' font-family='Arial Black'>G10</text></svg>">
+<title>GATE10 협찬관리</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface2: #1e1e1e;
+    --border: #2a2a2a;
+    --accent: #ff2d55;
+    --accent2: #ff6b8a;
+    --text: #f0f0f0;
+    --text-muted: #666;
+    --text-dim: #999;
+    --green: #30d158;
+    --orange: #ff9f0a;
+    --blue: #0a84ff;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Noto Sans KR', sans-serif; overflow: hidden; }
+
+  /* APP SHELL */
+  #app { display: flex; flex-direction: column; height: 100dvh; max-width: 430px; margin: 0 auto; position: relative; }
+
+  /* HEADER */
+  .header {
+    padding: 52px 20px 16px;
+    background: linear-gradient(180deg, #0a0a0a 0%, transparent 100%);
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .header-logo { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 3px; color: var(--text); }
+  .header-logo span { color: var(--accent); }
+  .header-date { font-size: 11px; color: var(--text-muted); letter-spacing: 1px; text-align: right; line-height: 1.5; }
+
+  /* SCROLL CONTENT */
+  .content { flex: 1; overflow-y: auto; padding: 0 16px 100px; scroll-behavior: smooth; }
+  .content::-webkit-scrollbar { display: none; }
+
+  /* BOTTOM NAV */
+  .nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 430px;
+    background: rgba(14,14,14,0.95); backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex; padding: 8px 0 28px;
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 8px 0; background: none; border: none; color: var(--text-muted);
+    font-family: 'Noto Sans KR', sans-serif; font-size: 10px; cursor: pointer;
+    transition: color 0.2s;
+  }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn svg { width: 22px; height: 22px; }
+
+  /* SECTIONS */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .card:active { transform: scale(0.98); }
+
+  /* SECTION TITLE */
+  .sec-title {
+    font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px;
+    margin: 20px 0 12px; color: var(--text);
+  }
+  .sec-title span { color: var(--accent); }
+
+  /* STATUS BADGE */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500;
+  }
+  .badge.out { background: rgba(255,45,85,0.15); color: var(--accent); border: 1px solid rgba(255,45,85,0.3); }
+  .badge.returned { background: rgba(48,209,88,0.15); color: var(--green); border: 1px solid rgba(48,209,88,0.3); }
+  .badge.pending { background: rgba(255,159,10,0.15); color: var(--orange); border: 1px solid rgba(255,159,10,0.3); }
+
+  /* PICKUP LIST */
+  .pickup-card { position: relative; overflow: hidden; }
+  .pickup-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--accent); border-radius: 3px 0 0 3px;
+  }
+  .pickup-card.returned::before { background: var(--green); }
+  .pickup-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .pickup-celebrity { font-size: 16px; font-weight: 700; }
+  .pickup-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .pickup-product {
+    background: var(--surface2); border-radius: var(--radius-sm); padding: 10px 12px;
+    margin-top: 10px; font-size: 13px;
+  }
+  .pickup-product-label { font-size: 10px; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 3px; }
+  .pickup-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .pickup-code { font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px; font-size: 15px; color: var(--accent); }
+  .return-date { font-size: 11px; color: var(--text-muted); }
+
+  /* RETURN BUTTON */
+  .btn-return {
+    width: 100%; margin-top: 12px; padding: 10px;
+    background: rgba(48,209,88,0.1); border: 1px solid rgba(48,209,88,0.3);
+    border-radius: var(--radius-sm); color: var(--green); font-size: 13px;
+    font-family: 'Noto Sans KR', sans-serif; font-weight: 500; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-return:active { background: rgba(48,209,88,0.25); transform: scale(0.98); }
+
+  /* CAMERA SECTION */
+  .camera-area {
+    background: var(--surface); border: 2px dashed var(--border);
+    border-radius: var(--radius); padding: 40px 20px; text-align: center;
+    margin-bottom: 16px; cursor: pointer; transition: border-color 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .camera-area:active { border-color: var(--accent); }
+  .camera-area img { max-width: 100%; max-height: 260px; border-radius: var(--radius-sm); display: none; }
+  .camera-icon { font-size: 48px; margin-bottom: 12px; }
+  .camera-text { font-size: 14px; color: var(--text-muted); }
+  .camera-sub { font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+  #cameraInput { display: none; }
+
+  /* AI RESULT */
+  .ai-result {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin-bottom: 16px; display: none;
+  }
+  .ai-result-title { font-size: 11px; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 10px; }
+  .ai-product-name { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .ai-product-code { font-family: 'Bebas Neue', sans-serif; font-size: 20px; color: var(--accent); letter-spacing: 2px; }
+  .ai-loading { text-align: center; padding: 20px; color: var(--text-muted); font-size: 13px; }
+  .ai-loading .spinner {
+    width: 28px; height: 28px; border: 2px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin: 0 auto 10px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* FORM */
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 11px; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 6px; display: block; }
+  .form-input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px 14px; color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif; font-size: 14px;
+    transition: border-color 0.2s; outline: none;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .btn-primary {
+    width: 100%; padding: 16px; background: var(--accent);
+    border: none; border-radius: var(--radius-sm); color: white;
+    font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px;
+    cursor: pointer; transition: all 0.2s; margin-top: 4px;
+  }
+  .btn-primary:active { background: #cc2444; transform: scale(0.98); }
+
+  /* INVENTORY */
+  .inv-brand-title {
+    font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 2px;
+    color: var(--text-muted); margin: 20px 0 8px; padding-left: 4px;
+  }
+  .inv-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); margin-bottom: 8px;
+  }
+  .inv-name { font-size: 13px; font-weight: 500; }
+  .inv-code { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .inv-qty {
+    font-family: 'Bebas Neue', sans-serif; font-size: 22px;
+    min-width: 40px; text-align: right;
+  }
+  .inv-qty.zero { color: var(--accent); }
+  .inv-qty.low { color: var(--orange); }
+  .inv-qty.ok { color: var(--green); }
+
+  /* STATS */
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+  }
+  .stat-num { font-family: 'Bebas Neue', sans-serif; font-size: 36px; line-height: 1; }
+  .stat-label { font-size: 11px; color: var(--text-muted); margin-top: 4px; letter-spacing: 0.5px; }
+  .stat-card.accent .stat-num { color: var(--accent); }
+  .stat-card.green .stat-num { color: var(--green); }
+  .stat-card.orange .stat-num { color: var(--orange); }
+  .stat-card.blue .stat-num { color: var(--blue); }
+
+  /* TOAST */
+  .toast {
+    position: fixed; top: 60px; left: 50%; transform: translateX(-50%) translateY(-80px);
+    background: var(--green); color: white; padding: 12px 24px;
+    border-radius: 24px; font-size: 13px; font-weight: 500;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1); z-index: 1000;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { background: var(--accent); }
+
+  /* MODAL */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+    z-index: 200; display: none; align-items: flex-end;
+    backdrop-filter: blur(4px);
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    width: 100%; max-width: 430px; margin: 0 auto;
+    background: var(--surface); border-radius: 24px 24px 0 0;
+    padding: 24px 20px 40px; animation: slideUp 0.3s cubic-bezier(0.34,1.3,0.64,1);
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } }
+  .modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 20px; }
+  .modal-title { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px; margin-bottom: 16px; }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-text { font-size: 14px; }
+
+  /* SEARCH */
+  .search-wrap { position: relative; margin-bottom: 16px; }
+  .search-input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 24px; padding: 11px 16px 11px 40px; color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif; font-size: 14px; outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+</style>
+
+<script>
+// PWA Manifest 인라인 생성
+const manifest = {
+  name: "GATE10 협찬관리",
+  short_name: "GATE10",
+  description: "GATE10 협찬 관리 앱",
+  start_url: ".",
+  display: "standalone",
+  background_color: "#0a0a0a",
+  theme_color: "#0a0a0a",
+  orientation: "portrait",
+  icons: [
+    {
+      src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='38' fill='%230a0a0a'/><text y='130' font-size='90' x='96' text-anchor='middle' fill='%23ff2d55' font-family='Arial Black' font-weight='900'>G</text><text y='155' font-size='36' x='96' text-anchor='middle' fill='%23ffffff' font-family='Arial' font-weight='700'>10</text></svg>",
+      sizes: "192x192", type: "image/svg+xml"
+    },
+    {
+      src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%230a0a0a'/><text y='340' font-size='240' x='256' text-anchor='middle' fill='%23ff2d55' font-family='Arial Black' font-weight='900'>G</text><text y='420' font-size='96' x='256' text-anchor='middle' fill='%23ffffff' font-family='Arial' font-weight='700'>10</text></svg>",
+      sizes: "512x512", type: "image/svg+xml"
+    }
+  ]
+};
+const blob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+const url = URL.createObjectURL(blob);
+document.getElementById('manifestLink').href = url;
+</script>
+</head>
+<body>
+
+<!-- 설치 안내 배너 -->
+<div id="installBanner" style="display:none;position:fixed;bottom:90px;left:50%;transform:translateX(-50%);
+  width:calc(100% - 32px);max-width:398px;background:#1e1e1e;border:1px solid #ff2d55;
+  border-radius:16px;padding:14px 16px;z-index:500;box-shadow:0 8px 32px rgba(0,0,0,0.5);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <div>
+      <div style="font-size:13px;font-weight:700;color:#f0f0f0">📲 홈 화면에 추가하기</div>
+      <div id="installGuideText" style="font-size:11px;color:#999;margin-top:3px"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-shrink:0">
+      <button id="installBtn" onclick="triggerInstall()" style="background:#ff2d55;border:none;border-radius:8px;
+        color:white;font-size:12px;font-weight:700;padding:8px 14px;cursor:pointer;white-space:nowrap">추가</button>
+      <button onclick="document.getElementById('installBanner').style.display='none'" 
+        style="background:transparent;border:1px solid #444;border-radius:8px;color:#999;
+        font-size:12px;padding:8px 10px;cursor:pointer">✕</button>
+    </div>
+  </div>
+</div>
+<div id="app">
+  <div class="header">
+    <div class="header-logo">GATE<span>10</span></div>
+    <div class="header-date" id="headerDate"></div>
+  </div>
+
+  <div class="content">
+
+    <!-- HOME -->
+    <div class="section active" id="sec-home">
+      <div class="stats-grid">
+        <div class="stat-card accent">
+          <div class="stat-num" id="stat-out">0</div>
+          <div class="stat-label">협찬 중</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-num" id="stat-returned">0</div>
+          <div class="stat-label">반납 완료</div>
+        </div>
+        <div class="stat-card orange">
+          <div class="stat-num" id="stat-due">0</div>
+          <div class="stat-label">반납 임박</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-num" id="stat-total">0</div>
+          <div class="stat-label">오늘 총 픽업</div>
+        </div>
+      </div>
+
+      <div class="sec-title">오늘 <span>픽업</span></div>
+      <div id="today-list"></div>
+    </div>
+
+    <!-- SCAN -->
+    <div class="section" id="sec-scan">
+      <div class="sec-title">사진 <span>등록</span></div>
+      <div class="camera-area" id="cameraArea" onclick="document.getElementById('cameraInput').click()">
+        <input type="file" id="cameraInput" accept="image/*" onchange="handlePhoto(this)">
+        <div id="cameraPlaceholder">
+          <div class="camera-icon">📸</div>
+          <div class="camera-text">사진 촬영 또는 갤러리에서 등록</div>
+          <div class="camera-sub">카메라 · 갤러리 선택 가능</div>
+        </div>
+        <img id="previewImg" alt="">
+      </div>
+
+      <div class="ai-result" id="aiResult">
+        <div class="ai-result-title">AI 인식 결과</div>
+        <div id="aiResultContent"></div>
+      </div>
+
+      <div id="pickupForm" style="display:none">
+        <div class="sec-title" style="margin-top:0">픽업 <span>등록</span></div>
+        <div class="form-group">
+          <label class="form-label">협찬 연예인</label>
+          <input class="form-input" id="f-celebrity" placeholder="이름 입력" type="text">
+        </div>
+        <div class="form-group">
+          <label class="form-label">실장님 (팀)</label>
+          <input class="form-input" id="f-manager" placeholder="실장님 성함" type="text">
+        </div>
+        <div class="form-group">
+          <label class="form-label">연락처</label>
+          <input class="form-input" id="f-phone" placeholder="010-0000-0000" type="tel">
+        </div>
+        <div class="form-group">
+          <label class="form-label">스케줄</label>
+          <input class="form-input" id="f-schedule" placeholder="예) 드라마 촬영, 화보 등" type="text">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">제품명</label>
+            <input class="form-input" id="f-product" placeholder="제품명" type="text">
+          </div>
+          <div class="form-group">
+            <label class="form-label">품번</label>
+            <input class="form-input" id="f-code" placeholder="예) DP46" type="text">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">사이즈</label>
+            <input class="form-input" id="f-size" placeholder="240 / FREE" type="text">
+          </div>
+          <div class="form-group">
+            <label class="form-label">반납 예정일</label>
+            <input class="form-input" id="f-return" placeholder="예) 17일" type="text">
+          </div>
+        </div>
+        <button class="btn-primary" onclick="savePickup()">픽업 등록</button>
+      </div>
+    </div>
+
+    <!-- LIST -->
+    <div class="section" id="sec-list">
+      <div class="sec-title">협찬 <span>리스트</span></div>
+      <div class="search-wrap">
+        <svg class="search-icon" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input class="search-input" id="searchInput" placeholder="연예인, 품번, 제품명 검색" oninput="renderList()">
+      </div>
+      <div id="full-list"></div>
+    </div>
+
+    <!-- INVENTORY -->
+    <div class="section" id="sec-inv">
+      <div class="sec-title">재고 <span>현황</span></div>
+      <div id="inv-list"></div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showSection('home',this)">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      홈
+    </button>
+    <button class="nav-btn" onclick="showSection('scan',this)">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+      사진등록
+    </button>
+    <button class="nav-btn" onclick="showSection('list',this)">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      리스트
+    </button>
+    <button class="nav-btn" onclick="showSection('inv',this)">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+      재고
+    </button>
+  </nav>
+</div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="returnModal" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-title">반납 <span style="color:var(--accent)">확인</span></div>
+    <div id="modalContent"></div>
+    <button class="btn-primary" id="modalConfirmBtn" style="margin-top:16px">반납 완료 처리</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA STORE =====
+const INVENTORY = {
+  "DAPHNE.LAB": [
+    { code:"DP46", name:"버클 롱부츠", color:"블랙", size:"240", total:2 },
+    { code:"DP47", name:"오버더니 스트레치 부츠", color:"블랙", size:"240", total:2 },
+    { code:"DP48", name:"스웨이드 스터드 미드부츠", color:"베이지", size:"240", total:2 },
+    { code:"DP53", name:"오버더니 플랫폼 부츠", color:"블랙", size:"240,245", total:4 },
+    { code:"DP09", name:"스터드 메리제인 플랫", color:"블랙", size:"240", total:2 },
+    { code:"DP06", name:"패턴 메리제인", color:"브라운/베이지", size:"240,245", total:4 },
+    { code:"DP03", name:"로즈 장식 뮬힐", color:"화이트", size:"240", total:2 },
+    { code:"DP04", name:"로즈 장식 뮬힐", color:"블랙", size:"240", total:2 },
+  ],
+  "CRANK": [
+    { code:"CK 38", name:"폴로넥 니트", color:"민트", size:"FREE", total:1 },
+    { code:"CK 39", name:"폴로넥 니트", color:"베이지", size:"FREE", total:1 },
+    { code:"CK 43", name:"플라워버튼 가디건", color:"그린", size:"FREE", total:1 },
+    { code:"CK 44", name:"플라워버튼 가디건", color:"그레이", size:"FREE", total:1 },
+    { code:"CK 45", name:"플라워버튼 가디건", color:"네이비", size:"FREE", total:1 },
+    { code:"CK 57", name:"미니 스커트", color:"핑크", size:"FREE", total:1 },
+    { code:"CK 59", name:"미니 스커트", color:"네이비", size:"FREE", total:1 },
+    { code:"CK 76", name:"플리츠 스커트", color:"블랙", size:"FREE", total:1 },
+    { code:"CK 77", name:"도트 와이드 팬츠", color:"화이트", size:"FREE", total:1 },
+  ]
+};
+
+let pickups = [
+  { id:1, date:"2026-03-12", time:"10:52", celebrity:"정채연", manager:"김진솔 실장님", phone:"9540-1991", schedule:"서든어택 광고", product:"버클 롱부츠 (240)", code:"DP46", size:"240", returnDate:"17일", status:"out" },
+  { id:2, date:"2026-03-12", time:"16:04", celebrity:"배우 류혜영", manager:"안리엔 실장님 / 남현아", phone:"6788-0416", schedule:"개인 유튜브", product:"스커트 / 베이지 팬츠", code:"-", size:"-", returnDate:"13일", status:"out" },
+  { id:3, date:"2026-03-12", time:"16:15", celebrity:"아이유 / 배우 노윤서", manager:"이윤미 이사님 / 손유림 실장님", phone:"7727-2050", schedule:"드라마 홍보 / LEE 스케줄", product:"민트 니트 (CRANK) / 슈즈 (38)", code:"CK 38", size:"FREE", returnDate:"17일", status:"out" },
+];
+
+let nextId = 4;
+let pendingReturnId = null;
+let scannedProduct = null;
+
+// ===== INIT =====
+window.onload = () => {
+  setDate();
+  renderHome();
+  renderInventory();
+};
+
+function setDate() {
+  const now = new Date();
+  const days = ['일','월','화','수','목','금','토'];
+  document.getElementById('headerDate').innerHTML =
+    `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}<br>${days[now.getDay()]}요일`;
+}
+
+// ===== NAVIGATION =====
+function showSection(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'list') renderList();
+  if (id === 'inv') renderInventory();
+  if (id === 'home') renderHome();
+}
+
+// ===== HOME =====
+function renderHome() {
+  const out = pickups.filter(p => p.status === 'out').length;
+  const ret = pickups.filter(p => p.status === 'returned').length;
+  const today = new Date().toISOString().slice(0,10);
+  const todayPickups = pickups.filter(p => p.date === today);
+
+  document.getElementById('stat-out').textContent = out;
+  document.getElementById('stat-returned').textContent = ret;
+  document.getElementById('stat-due').textContent = pickups.filter(p => p.status==='out' && p.returnDate && parseInt(p.returnDate) <= 3).length;
+  document.getElementById('stat-total').textContent = todayPickups.length;
+
+  const el = document.getElementById('today-list');
+  if (!todayPickups.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">오늘 픽업 내역이 없습니다</div></div>`;
+    return;
+  }
+  el.innerHTML = todayPickups.map(p => pickupCardHTML(p)).join('');
+}
+
+function pickupCardHTML(p) {
+  const statusBadge = p.status === 'returned'
+    ? `<span class="badge returned">✓ 반납완료</span>`
+    : `<span class="badge out">● 협찬 중</span>`;
+  const returnBtn = p.status === 'out'
+    ? `<button class="btn-return" onclick="openReturnModal(${p.id})">반납 확인</button>` : '';
+  return `
+  <div class="card pickup-card ${p.status === 'returned' ? 'returned' : ''}">
+    <div class="pickup-card-header">
+      <div>
+        <div class="pickup-celebrity">${p.celebrity}</div>
+        <div class="pickup-meta">${p.time} · ${p.manager}</div>
+      </div>
+      ${statusBadge}
+    </div>
+    <div class="pickup-product">
+      <div class="pickup-product-label">제품</div>
+      <div style="font-size:14px;font-weight:500">${p.product}</div>
+      <div class="pickup-row">
+        <span class="pickup-code">${p.code !== '-' ? p.code : '—'}</span>
+        <span class="return-date">반납예정 ${p.returnDate}</span>
+      </div>
+    </div>
+    ${returnBtn}
+  </div>`;
+}
+
+// ===== FULL LIST =====
+function renderList() {
+  const q = (document.getElementById('searchInput').value || '').toLowerCase();
+  const filtered = pickups.filter(p =>
+    !q || p.celebrity.toLowerCase().includes(q) ||
+    p.code.toLowerCase().includes(q) ||
+    p.product.toLowerCase().includes(q) ||
+    p.schedule.toLowerCase().includes(q)
+  );
+  const el = document.getElementById('full-list');
+  if (!filtered.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">검색 결과가 없습니다</div></div>`;
+    return;
+  }
+  el.innerHTML = filtered.map(p => pickupCardHTML(p)).join('');
+}
+
+// ===== INVENTORY =====
+function getOutQty(code) {
+  return pickups.filter(p => p.status === 'out' && p.code === code).length;
+}
+
+function renderInventory() {
+  const el = document.getElementById('inv-list');
+  let html = '';
+  for (const [brand, items] of Object.entries(INVENTORY)) {
+    html += `<div class="inv-brand-title">${brand}</div>`;
+    for (const item of items) {
+      const out = getOutQty(item.code);
+      const remain = item.total - out;
+      const qtyClass = remain === 0 ? 'zero' : remain === 1 ? 'low' : 'ok';
+      html += `
+      <div class="inv-item">
+        <div>
+          <div class="inv-name">${item.name} <span style="color:var(--text-muted);font-weight:300">${item.color}</span></div>
+          <div class="inv-code">${item.code} · ${item.size}</div>
+        </div>
+        <div class="inv-qty ${qtyClass}">${remain}<span style="font-size:12px;color:var(--text-muted)">/${item.total}</span></div>
+      </div>`;
+    }
+  }
+  el.innerHTML = html;
+}
+
+// ===== CAMERA & AI =====
+function handlePhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.getElementById('previewImg');
+    img.src = e.target.result;
+    img.style.display = 'block';
+    document.getElementById('cameraPlaceholder').style.display = 'none';
+    analyzePhoto(e.target.result.split(',')[1]);
+  };
+  reader.readAsDataURL(file);
+}
+
+async function analyzePhoto(base64) {
+  const resultEl = document.getElementById('aiResult');
+  resultEl.style.display = 'block';
+  document.getElementById('pickupForm').style.display = 'none';
+  resultEl.innerHTML = '<div class="ai-loading"><div class="spinner"></div>AI가 사진 분석 중...</div>';
+
+  const invList = Object.entries(INVENTORY).flatMap(([brand, items]) =>
+    items.map(i => brand + ' | ' + i.code + ' | ' + i.name + ' | ' + i.color + ' | ' + i.size)
+  ).join('\n');
+
+  const prompt = '이 사진을 분석해주세요. 카카오톡 캡처라면 텍스트에서 실장님 이름, 연락처, 연예인 이름, 스케줄, 반납예정일, 사이즈를 추출하고, 제품 사진이라면 제품 특징을 분석하세요. 사진 속 제품을 아래 재고 목록과 비교해서 후보를 최대 3개 찾아주세요.\n\n재고 목록:\n' + invList + '\n\n반드시 아래 JSON 형식으로만 응답하세요(다른 텍스트 없이):\n{"type":"kakao 또는 product","extracted":{"celebrity":"이름 또는 null","manager":"실장님 또는 null","phone":"연락처 또는 null","schedule":"스케줄 또는 null","returnDate":"반납예정 또는 null","size":"사이즈 또는 null"},"description":"제품 특징 한 줄","candidates":[{"rank":1,"brand":"브랜드","code":"품번","name":"제품명","color":"컬러","size":"사이즈","reason":"이유"}]}';
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1500,
+        messages: [{ role: "user", content: [
+          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: base64 } },
+          { type: "text", text: prompt }
+        ]}]
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(c => c.text || '').join('');
+    const clean = text.replace(/```json|```/g, '').trim();
+    const result = JSON.parse(clean);
+
+    if (result.type === 'kakao' && result.extracted) {
+      const e = result.extracted;
+      if (e.celebrity)  document.getElementById('f-celebrity').value = e.celebrity;
+      if (e.manager)    document.getElementById('f-manager').value = e.manager;
+      if (e.phone)      document.getElementById('f-phone').value = e.phone;
+      if (e.schedule)   document.getElementById('f-schedule').value = e.schedule;
+      if (e.returnDate) document.getElementById('f-return').value = e.returnDate;
+      if (e.size)       document.getElementById('f-size').value = e.size;
+    }
+
+    showCandidates(result);
+  } catch(err) {
+    console.error(err);
+    resultEl.innerHTML = '<div style="color:var(--accent);font-size:13px;padding:10px">분석 실패. 수동으로 입력해주세요.</div>';
+    document.getElementById('pickupForm').style.display = 'block';
+  }
+}
+
+function showCandidates(r) {
+  const resultEl = document.getElementById('aiResult');
+  if (!r.candidates || r.candidates.length === 0) {
+    resultEl.innerHTML = `
+      <div class="ai-result-title">AI 분석 결과</div>
+      <div style="color:var(--orange);font-size:14px">일치하는 제품을 찾지 못했습니다.</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:6px">수동으로 입력해주세요.</div>`;
+    document.getElementById('pickupForm').style.display = 'block';
+    return;
+  }
+
+  const ranks = ['🥇','🥈','🥉'];
+  let html = `
+    <div class="ai-result-title">AI 분석 결과</div>
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px">📷 ${r.description}</div>
+    <div style="font-size:11px;color:var(--text-dim);margin-bottom:10px;letter-spacing:0.5px">후보 제품을 선택해주세요</div>`;
+
+  r.candidates.forEach((c, i) => {
+    html += `
+    <div class="candidate-card" onclick="selectCandidate(${i})" data-idx="${i}"
+      style="background:var(--surface2);border:1.5px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;cursor:pointer;transition:all 0.15s;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div style="font-size:15px;font-weight:700">${ranks[i] || '●'} ${c.name}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${c.color} · ${c.size}</div>
+        </div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--accent);letter-spacing:1px">${c.code}</div>
+      </div>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">${c.reason}</div>
+    </div>`;
+  });
+
+  html += `<div style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:4px;cursor:pointer" onclick="manualEntry()">✏️ 해당 없음 — 직접 입력</div>`;
+  resultEl.innerHTML = html;
+
+  // 후보 목록 저장
+  window._candidates = r.candidates;
+}
+
+function selectCandidate(idx) {
+  const c = window._candidates[idx];
+  // 선택 하이라이트
+  document.querySelectorAll('.candidate-card').forEach((el, i) => {
+    el.style.borderColor = i === idx ? 'var(--accent)' : 'var(--border)';
+    el.style.background = i === idx ? 'rgba(255,45,85,0.08)' : 'var(--surface2)';
+  });
+  scannedProduct = c;
+  // 잠깐 후 폼 자동완성
+  setTimeout(() => {
+    document.getElementById('f-product').value = `${c.name} (${c.color})`;
+    document.getElementById('f-code').value = c.code;
+    document.getElementById('f-size').value = c.size || '';
+    document.getElementById('pickupForm').style.display = 'block';
+    document.getElementById('pickupForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 300);
+}
+
+function manualEntry() {
+  scannedProduct = null;
+  document.getElementById('pickupForm').style.display = 'block';
+  document.getElementById('pickupForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function useAIResult() {
+  if (!scannedProduct) return;
+  document.getElementById('f-product').value = `${scannedProduct.name} (${scannedProduct.color})`;
+  document.getElementById('f-code').value = scannedProduct.code;
+  document.getElementById('f-size').value = scannedProduct.size || '';
+  document.getElementById('pickupForm').style.display = 'block';
+  document.getElementById('pickupForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ===== SAVE PICKUP =====
+function savePickup() {
+  const celebrity = document.getElementById('f-celebrity').value.trim();
+  const product = document.getElementById('f-product').value.trim();
+  if (!celebrity || !product) { showToast('연예인과 제품명을 입력해주세요', true); return; }
+
+  const now = new Date();
+  const pickup = {
+    id: nextId++,
+    date: now.toISOString().slice(0,10),
+    time: `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`,
+    celebrity,
+    manager: document.getElementById('f-manager').value.trim() || '-',
+    phone: document.getElementById('f-phone').value.trim() || '-',
+    schedule: document.getElementById('f-schedule').value.trim() || '-',
+    product,
+    code: document.getElementById('f-code').value.trim() || '-',
+    size: document.getElementById('f-size').value.trim() || '-',
+    returnDate: document.getElementById('f-return').value.trim() || '-',
+    status: 'out'
+  };
+  pickups.push(pickup);
+  showToast(`${celebrity} 픽업 등록 완료!`);
+  resetScan();
+  renderHome();
+}
+
+function resetScan() {
+  document.getElementById('previewImg').style.display = 'none';
+  document.getElementById('cameraPlaceholder').style.display = 'block';
+  document.getElementById('aiResult').style.display = 'none';
+  document.getElementById('pickupForm').style.display = 'none';
+  document.getElementById('cameraInput').value = '';
+  ['f-celebrity','f-manager','f-phone','f-schedule','f-product','f-code','f-size','f-return'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  scannedProduct = null;
+}
+
+// ===== RETURN MODAL =====
+function openReturnModal(id) {
+  const p = pickups.find(x => x.id === id);
+  if (!p) return;
+  pendingReturnId = id;
+  document.getElementById('modalContent').innerHTML = `
+    <div class="pickup-product" style="margin-bottom:0">
+      <div style="font-size:16px;font-weight:700;margin-bottom:6px">${p.celebrity}</div>
+      <div style="font-size:13px;color:var(--text-muted)">${p.product}</div>
+      <div class="pickup-row"><span class="pickup-code">${p.code}</span><span class="return-date">반납예정 ${p.returnDate}</span></div>
+    </div>`;
+  document.getElementById('modalConfirmBtn').onclick = confirmReturn;
+  document.getElementById('returnModal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('returnModal').classList.remove('show');
+  pendingReturnId = null;
+}
+
+function confirmReturn() {
+  const p = pickups.find(x => x.id === pendingReturnId);
+  if (p) {
+    p.status = 'returned';
+    showToast(`${p.celebrity} 반납 완료!`);
+    closeModal();
+    renderHome();
+    renderInventory();
+    renderList();
+  }
+}
+
+// ===== TOAST =====
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isError ? ' error' : '');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+
+<script>
+let deferredPrompt = null;
+
+// Android Chrome: 설치 프롬프트 캐치
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  showInstallBanner('android');
+});
+
+function showInstallBanner(os) {
+  const banner = document.getElementById('installBanner');
+  const guideText = document.getElementById('installGuideText');
+  // 이미 설치된 경우 표시 안 함
+  if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) return;
+  if (os === 'android') {
+    guideText.textContent = '홈 화면에 추가하면 앱처럼 사용 가능합니다';
+  } else {
+    guideText.textContent = '공유 → 홈 화면에 추가 탭하세요';
+  }
+  banner.style.display = 'block';
+  setTimeout(() => { banner.style.display = 'none'; }, 8000);
+}
+
+async function triggerInstall() {
+  document.getElementById('installBanner').style.display = 'none';
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const result = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+  }
+}
+
+// iOS 감지
+window.addEventListener('load', () => {
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.navigator.standalone;
+  const isAndroid = /android/i.test(navigator.userAgent);
+  if (isIOS && !isStandalone) {
+    setTimeout(() => showInstallBanner('ios'), 2000);
+  }
+});
+</script>
+</body>
+</html>
